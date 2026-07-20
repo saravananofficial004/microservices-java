@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VaultCore — Banking Control Center</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#080C12;
+  --panel:#0E1420;
+  --panel-raised:#121A2A;
+  --border:#1A2236;
+  --border-soft:#141C2C;
+  --text:#E2E8F4;
+  --muted:#6E7D96;
+  --muted-dim:#3D4D66;
+  --gold:#F0B429;
+  --gold-dim:#3D2E08;
+  --green:#22C55E;
+  --green-dim:#0F2E1A;
+  --red:#EF4444;
+  --red-dim:#2D1010;
+  --blue:#3B82F6;
+  --blue-dim:#0F1F40;
+  --purple:#A78BFA;
+  --teal:#14B8A6;
+  --font-display:'Space Grotesk',sans-serif;
+  --font-mono:'IBM Plex Mono',monospace;
+  --font-body:'Inter',sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{background:var(--bg);color:var(--text);font-family:var(--font-body);min-height:100vh;}
+body{background-image:
+  radial-gradient(ellipse at 10% 0%, rgba(240,180,41,0.06) 0%, transparent 50%),
+  radial-gradient(ellipse at 90% 10%, rgba(59,130,246,0.05) 0%, transparent 45%);}
+::selection{background:var(--blue-dim);color:var(--text);}
+button{font-family:inherit;cursor:pointer;}
+
+/* Shell */
+.shell{display:flex;min-height:100vh;}
+.sidebar{width:248px;flex-shrink:0;background:var(--panel);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:0;position:sticky;top:0;height:100vh;overflow-y:auto;}
+.brand{display:flex;align-items:center;gap:12px;padding:22px 22px 22px;border-bottom:1px solid var(--border-soft);}
+.brand-mark{
+  width:36px;height:36px;border-radius:10px;flex-shrink:0;
+  background:linear-gradient(135deg,#F0B429,#D97706);
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--font-mono);font-weight:600;font-size:14px;color:#1a0a00;
+}
+.brand-name{font-family:var(--font-display);font-weight:700;font-size:17px;letter-spacing:-0.02em;}
+.brand-tag{font-family:var(--font-mono);font-size:9.5px;color:var(--muted-dim);letter-spacing:0.08em;text-transform:uppercase;margin-top:1px;}
+
+.nav-section{padding:18px 14px 6px;}
+.nav-label{font-family:var(--font-mono);font-size:9.5px;letter-spacing:0.09em;color:var(--muted-dim);text-transform:uppercase;padding:0 8px 8px;}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:9px;font-size:13.5px;font-weight:500;color:var(--muted);transition:all .14s;border:none;background:none;width:100%;text-align:left;cursor:pointer;}
+.nav-item:hover{background:var(--panel-raised);color:var(--text);}
+.nav-item.active{background:rgba(240,180,41,0.1);color:var(--gold);}
+.nav-icon{width:16px;height:16px;flex-shrink:0;}
+
+.sidebar-foot{margin-top:auto;border-top:1px solid var(--border-soft);padding:16px 22px;}
+.cluster-badge{display:flex;align-items:center;gap:8px;font-family:var(--font-mono);font-size:11px;color:var(--muted);}
+.pulse{width:7px;height:7px;border-radius:50%;background:var(--green);animation:pulse 2.2s infinite;flex-shrink:0;}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(34,197,94,0.5);}70%{box-shadow:0 0 0 7px rgba(34,197,94,0);}100%{box-shadow:0 0 0 0 rgba(34,197,94,0);}}
+
+/* Main */
+.main{flex:1;min-width:0;display:flex;flex-direction:column;}
+.topbar{height:64px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 32px;position:sticky;top:0;background:rgba(8,12,18,0.88);backdrop-filter:blur(12px);z-index:10;}
+.topbar-title{font-family:var(--font-display);font-size:18px;font-weight:600;}
+.topbar-right{display:flex;align-items:center;gap:10px;}
+
+.btn{display:inline-flex;align-items:center;gap:7px;padding:9px 16px;border-radius:8px;font-size:13px;font-weight:600;border:1px solid var(--border);background:var(--panel-raised);color:var(--text);transition:all .14s;cursor:pointer;}
+.btn:hover{border-color:var(--muted-dim);}
+.btn svg{width:14px;height:14px;}
+.btn-gold{background:linear-gradient(135deg,#F0B429,#D97706);border:none;color:#1a0800;}
+.btn-gold:hover{filter:brightness(1.08);}
+.btn-sm{padding:6px 12px;font-size:12px;}
+
+.content{padding:28px 32px;flex:1;}
+.view{display:none;}
+.view.active{display:block;animation:fadein .3s ease;}
+@keyframes fadein{from{opacity:0;transform:translateY(5px);}to{opacity:1;transform:translateY(0);}}
+
+/* Stat grid */
+.stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px;}
+.stat-card{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:20px 22px;position:relative;overflow:hidden;}
+.stat-card::before{content:'';position:absolute;top:0;left:0;width:3px;height:100%;background:var(--accent,var(--gold));}
+.stat-label{font-family:var(--font-mono);font-size:10.5px;color:var(--muted);letter-spacing:0.05em;text-transform:uppercase;}
+.stat-value{font-family:var(--font-display);font-size:28px;font-weight:700;margin-top:10px;letter-spacing:-0.02em;}
+.stat-foot{font-size:12px;color:var(--muted);margin-top:7px;}
+
+/* Topology */
+.panel-box{background:var(--panel);border:1px solid var(--border);border-radius:16px;overflow:hidden;margin-bottom:24px;}
+.panel-head{display:flex;align-items:center;justify-content:space-between;padding:20px 24px;border-bottom:1px solid var(--border-soft);}
+.panel-title{font-family:var(--font-display);font-size:15px;font-weight:600;}
+.panel-sub{font-size:12px;color:var(--muted);margin-top:2px;}
+.topo-wrap{padding:24px;}
+#topology-svg{width:100%;height:auto;display:block;}
+
+/* Table */
+.table-toolbar{display:flex;align-items:center;justify-content:space-between;padding:16px 22px;border-bottom:1px solid var(--border-soft);}
+.search-wrap{display:flex;align-items:center;gap:8px;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px 12px;width:260px;}
+.search-wrap input{background:none;border:none;outline:none;color:var(--text);font-size:13px;width:100%;}
+.search-wrap svg{width:13px;height:13px;color:var(--muted-dim);flex-shrink:0;}
+.rec-count{font-family:var(--font-mono);font-size:11.5px;color:var(--muted);}
+
+table{width:100%;border-collapse:collapse;}
+thead th{text-align:left;font-family:var(--font-mono);font-size:10px;letter-spacing:0.06em;text-transform:uppercase;color:var(--muted-dim);padding:11px 22px;border-bottom:1px solid var(--border-soft);font-weight:500;}
+tbody td{padding:14px 22px;border-bottom:1px solid var(--border-soft);font-size:13.5px;}
+tbody tr:last-child td{border-bottom:none;}
+tbody tr:hover{background:var(--panel-raised);}
+.mono{font-family:var(--font-mono);font-size:12px;color:var(--muted);}
+.strong{font-weight:600;}
+
+.badge{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:6px;font-size:10.5px;font-weight:600;font-family:var(--font-mono);text-transform:uppercase;letter-spacing:0.03em;}
+/* Customer status */
+.badge-active{background:rgba(34,197,94,0.12);color:var(--green);}
+.badge-inactive{background:rgba(110,125,150,0.12);color:var(--muted);}
+.badge-suspended{background:rgba(239,68,68,0.12);color:var(--red);}
+/* KYC */
+.badge-verified{background:rgba(34,197,94,0.12);color:var(--green);}
+.badge-pending{background:rgba(240,180,41,0.12);color:var(--gold);}
+.badge-rejected{background:rgba(239,68,68,0.12);color:var(--red);}
+/* Account type */
+.badge-savings{background:rgba(59,130,246,0.12);color:var(--blue);}
+.badge-current{background:rgba(167,139,250,0.12);color:var(--purple);}
+.badge-fixed_deposit{background:rgba(20,184,166,0.12);color:var(--teal);}
+.badge-loan{background:rgba(239,68,68,0.12);color:var(--red);}
+/* Account status */
+.badge-frozen{background:rgba(59,130,246,0.12);color:var(--blue);}
+.badge-closed{background:rgba(110,125,150,0.12);color:var(--muted);}
+/* Transaction type */
+.badge-deposit{background:rgba(34,197,94,0.12);color:var(--green);}
+.badge-withdrawal{background:rgba(239,68,68,0.12);color:var(--red);}
+.badge-transfer{background:rgba(59,130,246,0.12);color:var(--blue);}
+.badge-payment{background:rgba(167,139,250,0.12);color:var(--purple);}
+/* Transaction status */
+.badge-completed{background:rgba(34,197,94,0.12);color:var(--green);}
+.badge-failed{background:rgba(239,68,68,0.12);color:var(--red);}
+.badge-reversed{background:rgba(110,125,150,0.12);color:var(--muted);}
+
+.actions{display:flex;gap:6px;}
+.icon-btn{width:28px;height:28px;border-radius:7px;border:1px solid var(--border);background:var(--panel-raised);display:flex;align-items:center;justify-content:center;color:var(--muted);cursor:pointer;transition:all .14s;}
+.icon-btn:hover{color:var(--text);border-color:var(--muted-dim);}
+.icon-btn.del:hover{color:var(--red);border-color:rgba(239,68,68,0.4);}
+.icon-btn svg{width:13px;height:13px;}
+
+.empty{padding:60px 20px;text-align:center;color:var(--muted);}
+.empty svg{width:38px;height:38px;color:var(--muted-dim);margin-bottom:12px;}
+.empty-title{font-family:var(--font-display);font-size:15px;color:var(--text);margin-bottom:5px;}
+
+/* Modal */
+.overlay{position:fixed;inset:0;background:rgba(4,6,10,0.75);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;z-index:100;padding:20px;}
+.overlay.open{display:flex;}
+.modal{background:var(--panel);border:1px solid var(--border);border-radius:16px;width:100%;max-width:480px;padding:26px;max-height:88vh;overflow-y:auto;}
+.modal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px;}
+.modal-title{font-family:var(--font-display);font-size:17px;font-weight:600;}
+.close-btn{width:28px;height:28px;display:flex;align-items:center;justify-content:center;border:none;background:none;color:var(--muted);cursor:pointer;border-radius:7px;}
+.close-btn:hover{background:var(--panel-raised);color:var(--text);}
+.field{margin-bottom:14px;}
+.field label{display:block;font-family:var(--font-mono);font-size:11.5px;color:var(--muted);margin-bottom:6px;font-weight:500;}
+.field input,.field select{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px 13px;color:var(--text);font-size:13.5px;font-family:var(--font-body);outline:none;transition:border-color .14s;}
+.field input:focus,.field select:focus{border-color:var(--gold);}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.modal-foot{display:flex;justify-content:flex-end;gap:10px;margin-top:22px;}
+
+/* Toast */
+.toasts{position:fixed;bottom:22px;right:22px;display:flex;flex-direction:column;gap:8px;z-index:200;}
+.toast{background:var(--panel-raised);border:1px solid var(--border);border-left:3px solid var(--green);border-radius:10px;padding:13px 16px;font-size:13px;min-width:260px;box-shadow:0 8px 28px rgba(0,0,0,0.45);animation:tin .22s ease;}
+.toast.err{border-left-color:var(--red);}
+@keyframes tin{from{opacity:0;transform:translateX(14px);}to{opacity:1;transform:translateX(0);}}
+
+/* Download banner */
+.dl-banner{background:linear-gradient(135deg,rgba(240,180,41,0.07),rgba(59,130,246,0.05));border:1px solid var(--border);border-radius:14px;padding:22px 26px;display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:24px;}
+.dl-left{display:flex;align-items:center;gap:14px;}
+.dl-icon{width:44px;height:44px;border-radius:11px;background:var(--panel-raised);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.dl-icon svg{width:20px;height:20px;color:var(--gold);}
+.dl-title{font-family:var(--font-display);font-weight:600;font-size:14px;}
+.dl-sub{font-size:12px;color:var(--muted);margin-top:2px;}
+.loader{width:13px;height:13px;border-radius:50%;border:2px solid rgba(255,255,255,0.25);border-top-color:#1a0800;animation:spin .7s linear infinite;display:inline-block;vertical-align:-2px;}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+/* Amount color */
+.amt-green{color:var(--green);}
+.amt-red{color:var(--red);}
+
+@media(max-width:900px){.sidebar{display:none;}.stat-grid{grid-template-columns:1fr 1fr;}.dl-banner{flex-direction:column;}.field-row{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">VC</div>
+      <div>
+        <div class="brand-name">VaultCore</div>
+        <div class="brand-tag">Banking Platform</div>
+      </div>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-label">Overview</div>
+      <button class="nav-item active" data-view="overview">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+        Dashboard
+      </button>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-label">Banking</div>
+      <button class="nav-item" data-view="customers">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        Customers
+      </button>
+      <button class="nav-item" data-view="accounts">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+        Accounts
+      </button>
+      <button class="nav-item" data-view="transactions">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 16V4m0 0L3 8m4-4 4 4"/><path d="M17 8v12m0 0 4-4m-4 4-4-4"/></svg>
+        Transactions
+      </button>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-label">Project</div>
+      <button class="nav-item" data-view="source">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+        Source &amp; Deploy
+      </button>
+    </div>
+
+    <div class="sidebar-foot">
+      <div class="cluster-badge"><span class="pulse"></span><span>localhost:9080</span></div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <header class="topbar">
+      <div class="topbar-title" id="topbar-title">Dashboard</div>
+      <div class="topbar-right">
+        <button class="btn" id="refresh-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 2v6h-6"/><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M3 22v-6h6"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/></svg>
+          Refresh
+        </button>
+        <button class="btn btn-gold" id="topbar-add-btn" style="display:none">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>
+          New
+        </button>
+      </div>
+    </header>
+
+    <div class="content">
+
+      <!-- DASHBOARD -->
+      <section class="view active" id="view-overview">
+        <div class="stat-grid">
+          <div class="stat-card" style="--accent:var(--gold)">
+            <div class="stat-label">Total Customers</div>
+            <div class="stat-value" id="s-customers">—</div>
+            <div class="stat-foot" id="s-customers-sub">— active</div>
+          </div>
+          <div class="stat-card" style="--accent:var(--blue)">
+            <div class="stat-label">Total Accounts</div>
+            <div class="stat-value" id="s-accounts">—</div>
+            <div class="stat-foot" id="s-accounts-sub">— active</div>
+          </div>
+          <div class="stat-card" style="--accent:var(--green)">
+            <div class="stat-label">Assets Under Management</div>
+            <div class="stat-value" id="s-balance">—</div>
+            <div class="stat-foot">total active balance</div>
+          </div>
+          <div class="stat-card" style="--accent:var(--purple)">
+            <div class="stat-label">Transactions</div>
+            <div class="stat-value" id="s-txns">—</div>
+            <div class="stat-foot" id="s-txns-sub">— completed</div>
+          </div>
+        </div>
+
+        <!-- Topology -->
+        <div class="panel-box">
+          <div class="panel-head">
+            <div>
+              <div class="panel-title">Service Mesh — Live Health</div>
+              <div class="panel-sub">4 Spring Boot microservices · gateway proxies all traffic</div>
+            </div>
+          </div>
+          <div class="topo-wrap">
+            <svg id="topology-svg" viewBox="0 0 920 280" xmlns="http://www.w3.org/2000/svg">
+              <g id="topo-lines"></g>
+              <g id="topo-nodes"></g>
+            </svg>
+          </div>
+        </div>
+
+        <!-- KYC quick stats -->
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px;">
+          <div class="panel-box" style="margin-bottom:0">
+            <div class="panel-head"><div><div class="panel-title">KYC Status</div><div class="panel-sub">Customer verification</div></div></div>
+            <div style="padding:20px 24px;display:flex;flex-direction:column;gap:12px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span style="font-size:13px;">Verified</span><span class="mono" id="kyc-verified" style="color:var(--green)">—</span>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span style="font-size:13px;">Pending</span><span class="mono" id="kyc-pending" style="color:var(--gold)">—</span>
+              </div>
+            </div>
+          </div>
+          <div class="panel-box" style="margin-bottom:0">
+            <div class="panel-head"><div><div class="panel-title">Transaction Volume</div><div class="panel-sub">Completed only</div></div></div>
+            <div style="padding:20px 24px;display:flex;flex-direction:column;gap:12px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span style="font-size:13px;">Deposits</span><span class="mono" id="vol-dep" style="color:var(--green)">—</span>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span style="font-size:13px;">Withdrawals</span><span class="mono" id="vol-with" style="color:var(--red)">—</span>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span style="font-size:13px;">Transfers</span><span class="mono" id="vol-trf" style="color:var(--blue)">—</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="dl-banner">
+          <div class="dl-left">
+            <div class="dl-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></div>
+            <div>
+              <div class="dl-title">Spring Boot Banking Microservices — Full Source</div>
+              <div class="dl-sub">4 services · Dockerfiles · docker-compose · K8s manifests · this UI</div>
+            </div>
+          </div>
+          <button class="btn btn-gold" onclick="showView('source')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+            Source &amp; Deploy
+          </button>
+        </div>
+      </section>
+
+      <!-- CUSTOMERS -->
+      <section class="view" id="view-customers">
+        <div class="panel-box">
+          <div class="table-toolbar">
+            <div class="search-wrap">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              <input type="text" id="cust-search" placeholder="Search by name, email…">
+            </div>
+            <div class="rec-count" id="cust-count">0 records</div>
+          </div>
+          <table>
+            <thead><tr><th>Customer</th><th>Customer No.</th><th>Phone</th><th>Status</th><th>KYC</th><th>Joined</th><th></th></tr></thead>
+            <tbody id="cust-tbody"></tbody>
+          </table>
+          <div class="empty" id="cust-empty" style="display:none">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+            <div class="empty-title">No customers yet</div>
+            <div>Add your first customer to the customer-service.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ACCOUNTS -->
+      <section class="view" id="view-accounts">
+        <div class="panel-box">
+          <div class="table-toolbar">
+            <div class="search-wrap">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              <input type="text" id="acc-search" placeholder="Search by account number…">
+            </div>
+            <div class="rec-count" id="acc-count">0 records</div>
+          </div>
+          <table>
+            <thead><tr><th>Account No.</th><th>Customer ID</th><th>Type</th><th>Balance</th><th>Currency</th><th>Status</th><th></th></tr></thead>
+            <tbody id="acc-tbody"></tbody>
+          </table>
+          <div class="empty" id="acc-empty" style="display:none">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+            <div class="empty-title">No accounts yet</div>
+            <div>Open an account for a customer to get started.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TRANSACTIONS -->
+      <section class="view" id="view-transactions">
+        <div class="panel-box">
+          <div class="table-toolbar">
+            <div class="search-wrap">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              <input type="text" id="txn-search" placeholder="Search by transaction ID…">
+            </div>
+            <div class="rec-count" id="txn-count">0 records</div>
+          </div>
+          <table>
+            <thead><tr><th>Transaction ID</th><th>From Account</th><th>To Account</th><th>Type</th><th>Amount</th><th>Status</th><th>Date</th></tr></thead>
+            <tbody id="txn-tbody"></tbody>
+          </table>
+          <div class="empty" id="txn-empty" style="display:none">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M7 16V4m0 0L3 8m4-4 4 4"/><path d="M17 8v12m0 0 4-4m-4 4-4-4"/></svg>
+            <div class="empty-title">No transactions yet</div>
+            <div>Process a deposit, withdrawal, or transfer.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SOURCE & DEPLOY -->
+      <section class="view" id="view-source">
+        <div class="panel-box">
+          <div class="panel-head">
+            <div>
+              <div class="panel-title">Download full project</div>
+              <div class="panel-sub">Spring Boot microservices + Docker + Kubernetes — ready to build and deploy</div>
+            </div>
+          </div>
+          <div style="padding:24px;">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:22px;">
+              <div style="background:var(--panel-raised);border:1px solid var(--border);border-radius:10px;padding:16px;">
+                <div class="mono" style="color:var(--gold);margin-bottom:6px;">customer-service</div>
+                <div style="font-size:12.5px;color:var(--muted);">Port 9081 · Spring Boot + JPA · H2/Postgres · KYC workflow</div>
+              </div>
+              <div style="background:var(--panel-raised);border:1px solid var(--border);border-radius:10px;padding:16px;">
+                <div class="mono" style="color:var(--blue);margin-bottom:6px;">account-service</div>
+                <div style="font-size:12.5px;color:var(--muted);">Port 9082 · Savings, Current, Fixed Deposit, Loan · balance ops</div>
+              </div>
+              <div style="background:var(--panel-raised);border:1px solid var(--border);border-radius:10px;padding:16px;">
+                <div class="mono" style="color:var(--green);margin-bottom:6px;">transaction-service</div>
+                <div style="font-size:12.5px;color:var(--muted);">Port 9083 · Deposit, Withdrawal, Transfer · calls account-service</div>
+              </div>
+              <div style="background:var(--panel-raised);border:1px solid var(--border);border-radius:10px;padding:16px;">
+                <div class="mono" style="color:var(--purple);margin-bottom:6px;">gateway-service</div>
+                <div style="font-size:12.5px;color:var(--muted);">Port 9080 · Proxy + dashboard aggregator · single entry point</div>
+              </div>
+            </div>
+
+            <div style="border-top:1px solid var(--border-soft);padding-top:20px;">
+              <div class="stat-label" style="margin-bottom:10px;">Quick start</div>
+              <pre style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:16px;font-family:var(--font-mono);font-size:12px;color:var(--muted);overflow-x:auto;line-height:1.75;">cd banking-app
+
+# Option 1: Run locally (requires JDK 21 + Maven)
+cd customer-service  && mvn spring-boot:run &   # :9081
+cd account-service   && mvn spring-boot:run &   # :9082
+cd transaction-service && mvn spring-boot:run & # :9083
+cd gateway-service   && mvn spring-boot:run &   # :9080
+# open frontend/index.html in browser
+
+# Option 2: Docker Compose
+docker-compose up --build
+# → frontend: http://localhost:9090
+# → gateway:  http://localhost:9080
+
+# Option 3: Kubernetes
+kubectl apply -f k8s/
+kubectl get pods -n banking-app
+minikube service frontend-nodeport -n banking-app</pre>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+</div>
+
+<!-- CUSTOMER MODAL -->
+<div class="overlay" id="modal-customer">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title">New Customer</div>
+      <button class="close-btn" onclick="closeModal('modal-customer')">✕</button>
+    </div>
+    <div class="field-row">
+      <div class="field"><label>First Name</label><input id="c-fn" placeholder="Jane"></div>
+      <div class="field"><label>Last Name</label><input id="c-ln" placeholder="Doe"></div>
+    </div>
+    <div class="field"><label>Email</label><input type="email" id="c-email" placeholder="jane@example.com"></div>
+    <div class="field-row">
+      <div class="field"><label>Phone</label><input id="c-phone" placeholder="+1 555 0100"></div>
+      <div class="field"><label>Date of Birth</label><input type="date" id="c-dob"></div>
+    </div>
+    <div class="field"><label>Address</label><input id="c-addr" placeholder="123 Main St, New York, NY 10001"></div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeModal('modal-customer')">Cancel</button>
+      <button class="btn btn-gold" id="c-save">Create Customer</button>
+    </div>
+  </div>
+</div>
+
+<!-- ACCOUNT MODAL -->
+<div class="overlay" id="modal-account">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title">Open Account</div>
+      <button class="close-btn" onclick="closeModal('modal-account')">✕</button>
+    </div>
+    <div class="field"><label>Customer ID</label><input type="number" id="a-cid" placeholder="1"></div>
+    <div class="field-row">
+      <div class="field">
+        <label>Account Type</label>
+        <select id="a-type">
+          <option value="SAVINGS">Savings</option>
+          <option value="CURRENT">Current</option>
+          <option value="FIXED_DEPOSIT">Fixed Deposit</option>
+          <option value="LOAN">Loan</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Currency</label>
+        <select id="a-currency">
+          <option value="USD">USD</option>
+          <option value="EUR">EUR</option>
+          <option value="GBP">GBP</option>
+          <option value="INR">INR</option>
+        </select>
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field"><label>Branch Code</label><input id="a-branch" placeholder="NYC-001"></div>
+      <div class="field"><label>Overdraft Limit</label><input type="number" id="a-overdraft" placeholder="0" value="0"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeModal('modal-account')">Cancel</button>
+      <button class="btn btn-gold" id="a-save">Open Account</button>
+    </div>
+  </div>
+</div>
+
+<!-- TRANSACTION MODAL -->
+<div class="overlay" id="modal-transaction">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title">New Transaction</div>
+      <button class="close-btn" onclick="closeModal('modal-transaction')">✕</button>
+    </div>
+    <div class="field">
+      <label>Transaction Type</label>
+      <select id="t-type" onchange="toggleToAccount()">
+        <option value="DEPOSIT">Deposit</option>
+        <option value="WITHDRAWAL">Withdrawal</option>
+        <option value="TRANSFER">Transfer</option>
+        <option value="PAYMENT">Payment</option>
+      </select>
+    </div>
+    <div class="field"><label>From Account Number</label><input id="t-from" placeholder="ACC0000000001"></div>
+    <div class="field" id="t-to-wrap">
+      <label>To Account Number <span style="color:var(--muted)">(transfers only)</span></label>
+      <input id="t-to" placeholder="ACC0000000002">
+    </div>
+    <div class="field-row">
+      <div class="field"><label>Amount</label><input type="number" step="0.01" id="t-amount" placeholder="500.00"></div>
+      <div class="field"><label>Currency</label>
+        <select id="t-currency"><option value="USD">USD</option><option value="EUR">EUR</option><option value="GBP">GBP</option><option value="INR">INR</option></select>
+      </div>
+    </div>
+    <div class="field"><label>Description</label><input id="t-desc" placeholder="Monthly salary credit"></div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeModal('modal-transaction')">Cancel</button>
+      <button class="btn btn-gold" id="t-save">Process Transaction</button>
+    </div>
+  </div>
+</div>
+
+<div class="toasts" id="toasts"></div>
+
+<script>
+const GW = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+  ? 'http://localhost:9080' : window.location.origin.replace(/:\d+$/, ':9080');
+
+let state = { customers: [], accounts: [], transactions: [] };
+let currentView = 'overview';
+
+/* ─── utils ─────────────────────────────────────────────────────────────── */
+function esc(s){ const d=document.createElement('div'); d.textContent=s??''; return d.innerHTML; }
+function fmtDate(s){ try{ return new Date(s).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}); } catch{ return s; } }
+function fmtMoney(v,cur='USD'){
+  const n=parseFloat(v||0);
+  try{ return n.toLocaleString('en-US',{style:'currency',currency:cur,minimumFractionDigits:2}); }
+  catch{ return '$'+n.toFixed(2); }
+}
+function fmtBig(v){
+  const n=parseFloat(v||0);
+  if(n>=1e9) return '$'+(n/1e9).toFixed(2)+'B';
+  if(n>=1e6) return '$'+(n/1e6).toFixed(2)+'M';
+  if(n>=1e3) return '$'+(n/1e3).toFixed(2)+'K';
+  return '$'+n.toFixed(2);
+}
+function toast(msg, err=false){
+  const el=document.createElement('div');
+  el.className='toast'+(err?' err':'');
+  el.textContent=msg;
+  document.getElementById('toasts').appendChild(el);
+  setTimeout(()=>{ el.style.opacity='0'; el.style.transition='opacity .3s'; setTimeout(()=>el.remove(),320); },3200);
+}
+function openModal(id){ document.getElementById(id).classList.add('open'); }
+function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+
+async function api(path, method='GET', body=null){
+  const opts = { method, headers:{'Content-Type':'application/json'} };
+  if(body) opts.body = JSON.stringify(body);
+  const r = await fetch(GW+path, opts);
+  if(!r.ok){ const e=await r.json().catch(()=>({})); throw e; }
+  if(r.status===204) return null;
+  return r.json();
+}
+
+/* ─── nav ───────────────────────────────────────────────────────────────── */
+const viewTitles = {overview:'Dashboard',customers:'Customers',accounts:'Accounts',transactions:'Transactions',source:'Source & Deploy'};
+function showView(name){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById('view-'+name)?.classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.view===name));
+  document.getElementById('topbar-title').textContent = viewTitles[name];
+  const addBtn = document.getElementById('topbar-add-btn');
+  const showAdd = ['customers','accounts','transactions'].includes(name);
+  addBtn.style.display = showAdd ? 'inline-flex' : 'none';
+  currentView = name;
+  if(name==='customers') loadCustomers();
+  if(name==='accounts') loadAccounts();
+  if(name==='transactions') loadTransactions();
+}
+document.querySelectorAll('.nav-item').forEach(b=>b.addEventListener('click',()=>showView(b.dataset.view)));
+document.getElementById('refresh-btn').addEventListener('click', loadAll);
+document.getElementById('topbar-add-btn').addEventListener('click', ()=>{
+  if(currentView==='customers') openModal('modal-customer');
+  if(currentView==='accounts') openModal('modal-account');
+  if(currentView==='transactions'){ document.getElementById('t-type').value='DEPOSIT'; toggleToAccount(); openModal('modal-transaction'); }
+});
+
+/* ─── topology ──────────────────────────────────────────────────────────── */
+function renderTopology(health={}){
+  const nodes=[
+    {key:'gateway_service',  label:'gateway-service',  port:'9080', x:40,  y:111, color:'var(--purple)'},
+    {key:'customer_service', label:'customer-service',  port:'9081', x:380, y:20,  color:'var(--gold)'},
+    {key:'account_service',  label:'account-service',   port:'9082', x:380, y:111, color:'var(--blue)'},
+    {key:'transaction_service',label:'transaction-service',port:'9083',x:380,y:202,color:'var(--green)'},
+  ];
+  const linesG=document.getElementById('topo-lines');
+  const nodesG=document.getElementById('topo-nodes');
+  linesG.innerHTML=''; nodesG.innerHTML='';
+
+  const gw=nodes[0];
+  nodes.slice(1).forEach(svc=>{
+    const ok = health[svc.key]==='healthy';
+    const mid=(gw.x+160+svc.x)/2;
+    const path=`M${gw.x+160} ${gw.y+28} C${mid} ${gw.y+28},${mid} ${svc.y+28},${svc.x} ${svc.y+28}`;
+    const line=document.createElementNS('http://www.w3.org/2000/svg','path');
+    line.setAttribute('d',path); line.setAttribute('fill','none');
+    line.setAttribute('stroke', ok?'#22C55E':'#1A2236');
+    line.setAttribute('stroke-width','1.5');
+    line.setAttribute('stroke-dasharray', ok?'none':'4 4');
+    line.style.opacity = ok?'0.5':'0.3';
+    linesG.appendChild(line);
+    if(ok){
+      const dot=document.createElementNS('http://www.w3.org/2000/svg','circle');
+      dot.setAttribute('r','3.5'); dot.setAttribute('fill','#22C55E'); dot.style.opacity='0.9';
+      const anim=document.createElementNS('http://www.w3.org/2000/svg','animateMotion');
+      anim.setAttribute('dur','2.8s'); anim.setAttribute('repeatCount','indefinite'); anim.setAttribute('path',path);
+      dot.appendChild(anim); linesG.appendChild(dot);
+    }
+  });
+
+  nodes.forEach(n=>{
+    const ok = n.key==='gateway_service' ? true : (health[n.key]==='healthy');
+    const status = health[n.key] || (n.key==='gateway_service'?'healthy':'checking…');
+    const dotColor = ok?'var(--green)':'var(--muted-dim)';
+    const borderColor = ok?'rgba(34,197,94,0.3)':'var(--border)';
+    const fo=document.createElementNS('http://www.w3.org/2000/svg','foreignObject');
+    fo.setAttribute('x',n.x); fo.setAttribute('y',n.y); fo.setAttribute('width','160'); fo.setAttribute('height','58');
+    fo.innerHTML=`<div xmlns="http://www.w3.org/1999/xhtml" style="
+      background:var(--panel-raised);border:1.5px solid ${borderColor};border-radius:10px;
+      padding:10px 13px;font-family:var(--font-mono);">
+      <div style="font-size:11.5px;font-weight:600;color:var(--text);margin-bottom:4px;">${n.label}</div>
+      <div style="display:flex;align-items:center;gap:5px;font-size:10px;color:var(--muted);">
+        <span style="width:6px;height:6px;border-radius:50%;background:${dotColor};display:inline-block;flex-shrink:0;"></span>
+        :${n.port} · ${status}
+      </div>
+    </div>`;
+    nodesG.appendChild(fo);
+  });
+}
+
+/* ─── dashboard load ─────────────────────────────────────────────────────── */
+async function loadDashboard(){
+  try{
+    const d = await api('/api/dashboard');
+    renderTopology(d.health||{});
+    const cu=d.stats?.customers||{}, ac=d.stats?.accounts||{}, tx=d.stats?.transactions||{};
+    document.getElementById('s-customers').textContent = cu.total_customers??'0';
+    document.getElementById('s-customers-sub').textContent = (cu.active_customers??'0')+' active';
+    document.getElementById('s-accounts').textContent = ac.total_accounts??'0';
+    document.getElementById('s-accounts-sub').textContent = (ac.active_accounts??'0')+' active';
+    document.getElementById('s-balance').textContent = fmtBig(ac.total_balance??0);
+    document.getElementById('s-txns').textContent = tx.total_transactions??'0';
+    document.getElementById('s-txns-sub').textContent = (tx.completed??'0')+' completed';
+    document.getElementById('kyc-verified').textContent = cu.kyc_verified??'0';
+    document.getElementById('kyc-pending').textContent = cu.kyc_pending??'0';
+    document.getElementById('vol-dep').textContent = fmtBig(tx.total_deposits??0);
+    document.getElementById('vol-with').textContent = fmtBig(tx.total_withdrawals??0);
+    document.getElementById('vol-trf').textContent = fmtBig(tx.total_transfers??0);
+  } catch(e){
+    renderTopology({});
+    toast('Cannot reach gateway-service. Is it running?', true);
+  }
+}
+
+/* ─── customers ─────────────────────────────────────────────────────────── */
+async function loadCustomers(){
+  try{ state.customers = await api('/api/customers'); renderCustomers(); }
+  catch(e){ toast('Failed to load customers',true); }
+}
+function renderCustomers(filter=''){
+  const list = filter
+    ? state.customers.filter(c=>(c.firstName+' '+c.lastName+c.email+c.customerNumber).toLowerCase().includes(filter))
+    : state.customers;
+  const tbody=document.getElementById('cust-tbody');
+  document.getElementById('cust-count').textContent=list.length+' record'+(list.length===1?'':'s');
+  document.getElementById('cust-empty').style.display=list.length?'none':'block';
+  tbody.innerHTML=list.map(c=>`
+    <tr>
+      <td><div class="strong">${esc(c.firstName)} ${esc(c.lastName)}</div><div class="mono">${esc(c.email)}</div></td>
+      <td class="mono">${esc(c.customerNumber)}</td>
+      <td class="mono">${esc(c.phone)}</td>
+      <td><span class="badge badge-${(c.status||'').toLowerCase()}">${esc(c.status||'—')}</span></td>
+      <td><span class="badge badge-${(c.kycStatus||'').toLowerCase()}">${esc(c.kycStatus||'—')}</span></td>
+      <td class="mono">${fmtDate(c.createdAt)}</td>
+      <td>
+        <div class="actions">
+          <button class="icon-btn" title="Verify KYC" onclick="verifyKyc(${c.id})">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+          </button>
+          <button class="icon-btn del" title="Delete" onclick="deleteCustomer(${c.id})">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+          </button>
+        </div>
+      </td>
+    </tr>`).join('');
+}
+document.getElementById('cust-search').addEventListener('input',e=>renderCustomers(e.target.value.toLowerCase()));
+
+document.getElementById('c-save').addEventListener('click', async ()=>{
+  const body={
+    firstName:document.getElementById('c-fn').value.trim(),
+    lastName:document.getElementById('c-ln').value.trim(),
+    email:document.getElementById('c-email').value.trim(),
+    phone:document.getElementById('c-phone').value.trim(),
+    address:document.getElementById('c-addr').value.trim(),
+    dateOfBirth:document.getElementById('c-dob').value||null,
+  };
+  if(!body.firstName||!body.lastName||!body.email||!body.phone){toast('Please fill all required fields',true);return;}
+  try{
+    await api('/api/customers','POST',body);
+    toast('Customer created');
+    closeModal('modal-customer');
+    ['c-fn','c-ln','c-email','c-phone','c-addr','c-dob'].forEach(id=>document.getElementById(id).value='');
+    loadCustomers(); loadDashboard();
+  }catch(e){ toast(e.error||'Failed to create customer',true); }
+});
+
+async function verifyKyc(id){
+  try{
+    await api(`/api/customers/${id}/kyc`,'PATCH',{kycStatus:'VERIFIED'});
+    toast('KYC verified'); loadCustomers(); loadDashboard();
+  }catch(e){toast('Failed to update KYC',true);}
+}
+async function deleteCustomer(id){
+  if(!confirm('Delete this customer?'))return;
+  try{ await api('/api/customers/'+id,'DELETE'); toast('Customer deleted'); loadCustomers(); loadDashboard(); }
+  catch(e){toast('Delete failed',true);}
+}
+
+/* ─── accounts ──────────────────────────────────────────────────────────── */
+async function loadAccounts(){
+  try{ state.accounts = await api('/api/accounts'); renderAccounts(); }
+  catch(e){ toast('Failed to load accounts',true); }
+}
+function renderAccounts(filter=''){
+  const list = filter
+    ? state.accounts.filter(a=>(a.accountNumber||'').toLowerCase().includes(filter))
+    : state.accounts;
+  const tbody=document.getElementById('acc-tbody');
+  document.getElementById('acc-count').textContent=list.length+' record'+(list.length===1?'':'s');
+  document.getElementById('acc-empty').style.display=list.length?'none':'block';
+  tbody.innerHTML=list.map(a=>`
+    <tr>
+      <td class="mono strong">${esc(a.accountNumber)}</td>
+      <td class="mono">#${a.customerId}</td>
+      <td><span class="badge badge-${(a.accountType||'').toLowerCase()}">${esc(a.accountType||'—')}</span></td>
+      <td class="mono ${parseFloat(a.balance||0)>=0?'amt-green':'amt-red'}">${fmtMoney(a.balance,a.currency||'USD')}</td>
+      <td class="mono">${esc(a.currency||'USD')}</td>
+      <td><span class="badge badge-${(a.status||'').toLowerCase()}">${esc(a.status||'—')}</span></td>
+      <td>
+        <div class="actions">
+          <button class="icon-btn del" title="Delete" onclick="deleteAccount(${a.id})">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+          </button>
+        </div>
+      </td>
+    </tr>`).join('');
+}
+document.getElementById('acc-search').addEventListener('input',e=>renderAccounts(e.target.value.toLowerCase()));
+
+document.getElementById('a-save').addEventListener('click', async ()=>{
+  const body={
+    customerId:parseInt(document.getElementById('a-cid').value||'0'),
+    accountType:document.getElementById('a-type').value,
+    currency:document.getElementById('a-currency').value,
+    branchCode:document.getElementById('a-branch').value.trim(),
+    overdraftLimit:parseFloat(document.getElementById('a-overdraft').value||'0'),
+  };
+  if(!body.customerId){toast('Please enter a Customer ID',true);return;}
+  try{
+    await api('/api/accounts','POST',body);
+    toast('Account opened');
+    closeModal('modal-account');
+    ['a-cid','a-branch'].forEach(id=>document.getElementById(id).value='');
+    document.getElementById('a-overdraft').value='0';
+    loadAccounts(); loadDashboard();
+  }catch(e){toast(e.error||'Failed to open account',true);}
+});
+
+async function deleteAccount(id){
+  if(!confirm('Delete this account?'))return;
+  try{ await api('/api/accounts/'+id,'DELETE'); toast('Account deleted'); loadAccounts(); loadDashboard(); }
+  catch(e){toast('Delete failed',true);}
+}
+
+/* ─── transactions ──────────────────────────────────────────────────────── */
+async function loadTransactions(){
+  try{ state.transactions = await api('/api/transactions'); renderTransactions(); }
+  catch(e){ toast('Failed to load transactions',true); }
+}
+function renderTransactions(filter=''){
+  const list = filter
+    ? state.transactions.filter(t=>(t.transactionId||'').toLowerCase().includes(filter))
+    : state.transactions;
+  const tbody=document.getElementById('txn-tbody');
+  document.getElementById('txn-count').textContent=list.length+' record'+(list.length===1?'':'s');
+  document.getElementById('txn-empty').style.display=list.length?'none':'block';
+  tbody.innerHTML=list.map(t=>{
+    const isCredit = t.type==='DEPOSIT';
+    const isDebit  = t.type==='WITHDRAWAL';
+    return `<tr>
+      <td class="mono">${esc(t.transactionId)}</td>
+      <td class="mono">${esc(t.fromAccount||'—')}</td>
+      <td class="mono">${esc(t.toAccount||'—')}</td>
+      <td><span class="badge badge-${(t.type||'').toLowerCase()}">${esc(t.type||'—')}</span></td>
+      <td class="mono ${isCredit?'amt-green':isDebit?'amt-red':''}">${fmtMoney(t.amount,t.currency||'USD')}</td>
+      <td><span class="badge badge-${(t.status||'').toLowerCase()}">${esc(t.status||'—')}</span></td>
+      <td class="mono">${fmtDate(t.transactionDate)}</td>
+    </tr>`;
+  }).join('');
+}
+document.getElementById('txn-search').addEventListener('input',e=>renderTransactions(e.target.value.toLowerCase()));
+
+function toggleToAccount(){
+  const type=document.getElementById('t-type').value;
+  document.getElementById('t-to-wrap').style.display = type==='TRANSFER'?'block':'none';
+}
+toggleToAccount();
+
+document.getElementById('t-save').addEventListener('click', async ()=>{
+  const type=document.getElementById('t-type').value;
+  const body={
+    fromAccount:document.getElementById('t-from').value.trim(),
+    toAccount:type==='TRANSFER'?document.getElementById('t-to').value.trim():null,
+    type,
+    amount:parseFloat(document.getElementById('t-amount').value||'0'),
+    currency:document.getElementById('t-currency').value,
+    description:document.getElementById('t-desc').value.trim(),
+  };
+  if(!body.fromAccount||!body.amount){toast('Please fill account number and amount',true);return;}
+  if(type==='TRANSFER'&&!body.toAccount){toast('Please enter a destination account for transfers',true);return;}
+  try{
+    const result = await api('/api/transactions','POST',body);
+    const ok = result.status==='COMPLETED';
+    toast(ok?'Transaction completed':'Transaction failed — check account balance', !ok);
+    closeModal('modal-transaction');
+    ['t-from','t-to','t-amount','t-desc'].forEach(id=>document.getElementById(id).value='');
+    loadTransactions(); loadAccounts(); loadDashboard();
+  }catch(e){toast(e.error||'Failed to process transaction',true);}
+});
+
+/* ─── init ──────────────────────────────────────────────────────────────── */
+function loadAll(){ loadDashboard(); }
+loadAll();
+setInterval(loadDashboard, 20000);
+</script>
+</body>
+</html>

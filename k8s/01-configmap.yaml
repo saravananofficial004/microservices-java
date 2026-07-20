@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: banking-config
+  namespace: banking-app
+data:
+  SPRING_PROFILES_ACTIVE: "prod"
+  SERVICES_CUSTOMER-SERVICE-URL: "http://customer-service:9081"
+  SERVICES_ACCOUNT-SERVICE-URL: "http://account-service:9082"
+  SERVICES_TRANSACTION-SERVICE-URL: "http://transaction-service:9083"
