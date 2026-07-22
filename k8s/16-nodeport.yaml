@@ -1,0 +1,28 @@
+# NodePort for Minikube/Kind access without Ingress controller
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend-nodeport
+  namespace: banking-app
+spec:
+  selector:
+    app: frontend
+  ports:
+    - port: 80
+      targetPort: 80
+      nodePort: 30080
+  type: NodePort
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: gateway-nodeport
+  namespace: banking-app
+spec:
+  selector:
+    app: gateway-service
+  ports:
+    - port: 9080
+      targetPort: 9080
+      nodePort: 30800
+  type: NodePort
