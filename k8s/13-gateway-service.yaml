@@ -17,7 +17,7 @@ spec:
     spec:
       containers:
         - name: gateway-service
-          image: banking-app/gateway-service:latest
+          image: saravananofficial004/microservices-java:gateway-service
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 9080
