@@ -17,7 +17,7 @@ spec:
     spec:
       containers:
         - name: frontend
-          image: banking-app/frontend:latest
+          image: saravananofficial004/microservices-java:frontend
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 80

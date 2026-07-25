@@ -17,7 +17,7 @@ spec:
     spec:
       containers:
         - name: customer-service
-          image: banking-app/customer-service:latest
+          image: saravananofficial004/microservices-java:customer-service
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 9081

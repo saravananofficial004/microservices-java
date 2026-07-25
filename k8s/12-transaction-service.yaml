@@ -17,7 +17,7 @@ spec:
     spec:
       containers:
         - name: transaction-service
-          image: banking-app/transaction-service:latest
+          image: saravananofficial004/microservices-java:transaction-service
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 9083
