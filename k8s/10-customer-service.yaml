@@ -17,7 +17,7 @@ spec:
     spec:
       containers:
         - name: customer-service
-          image: banking-app/customer-service:latest
+          image: bankin-app/customer-service:latest
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 9081
